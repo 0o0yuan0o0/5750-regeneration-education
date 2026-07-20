@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Co-learning Interactive Prototype</title>
+<style>
+  :root{
+    --yellow:#f6bd22;
+    --yellow-2:#ffd75a;
+    --ink:#111318;
+    --muted:#667085;
+    --line:#e7e9ee;
+    --panel:#ffffff;
+    --bg:#f4f5f7;
+    --green:#52a667;
+    --blue:#5a88ec;
+    --orange:#ef9c3b;
+    --red:#dc5b61;
+    --purple:#8a63d2;
+    --shadow:0 12px 30px rgba(20,27,45,.08);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    font-family:Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 93% 2%, rgba(67,197,201,.42), transparent 24rem),
+      linear-gradient(180deg,#f2f3f5 0,#f5f6f8 38%,#eef1f3 100%);
+    min-height:100vh;
+  }
+  button,input,select,textarea{font:inherit}
+  button{cursor:pointer}
+  .page-title{
+    max-width:1500px;
+    margin:18px auto 10px;
+    padding:0 24px;
+    font-size:clamp(34px,4vw,62px);
+    font-weight:850;
+    letter-spacing:-.045em;
+  }
+  .shell{
+    max-width:1500px;
+    margin:0 auto 36px;
+    padding:0 24px;
+  }
+  .app{
+    background:rgba(255,255,255,.98);
+    border:1px solid rgba(255,255,255,.88);
+    box-shadow:0 28px 65px rgba(26,38,55,.12);
+    border-radius:22px;
+    overflow:hidden;
+    min-height:860px;
+  }
+  header{
+    display:flex;
+    align-items:center;
+    gap:34px;
+    padding:18px 28px;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:30;
+    background:rgba(255,255,255,.94);
+    backdrop-filter:blur(14px);
+  }
+  .brand{
+    font-size:28px;
+    font-weight:860;
+    letter-spacing:-.04em;
+    white-space:nowrap;
+    display:flex;
+    align-items:center;
+    gap:2px;
+  }
+  .brand-dot{color:var(--yellow)}
+  nav{
+    display:flex;
+    gap:8px;
+    align-items:center;
+    flex:1;
+  }
+  nav button{
+    border:0;
+    background:transparent;
+    color:#26282d;
+    padding:10px 13px;
+    border-radius:10px;
+    font-weight:650;
+    position:relative;
+  }
+  nav button:hover{background:#f7f8fa}
+  nav button.active::after{
+    content:"";
+    position:absolute;
+    height:3px;
+    left:13px;
+    right:13px;
+    bottom:3px;
+    background:var(--yellow);
+    border-radius:3px;
+  }
+  .header-actions{display:flex;align-items:center;gap:12px}
+  .account-btn,.role-btn{
+    border:1px solid var(--line);
+    background:white;
+    padding:10px 16px;
+    border-radius:11px;
+    font-weight:720;
+  }
+  .role-wrap{position:relative}
+  .role-btn{
+    background:linear-gradient(135deg,var(--yellow-2),var(--yellow));
+    border-color:#f2c54d;
+    min-width:104px;
+    text-transform:capitalize;
+  }
+  .role-menu{
+    position:absolute;
+    right:0;
+    top:48px;
+    width:170px;
+    background:white;
+    border:1px solid var(--line);
+    box-shadow:var(--shadow);
+    border-radius:14px;
+    padding:8px;
+    display:none;
+  }
+  .role-menu.open{display:block}
+  .role-menu button{
+    width:100%;
+    border:0;
+    background:transparent;
+    padding:10px 12px;
+    text-align:left;
+    border-radius:9px;
+    font-weight:680;
+  }
+  .role-menu button:hover{background:#f6f7f9}
+  main{padding:28px 30px 30px}
+  .view{display:none;animation:fade .25s ease}
+  .view.active{display:block}
+  @keyframes fade{from{opacity:.35;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .hero{
+    display:grid;
+    grid-template-columns:1.05fr .95fr;
+    gap:38px;
+    align-items:center;
+    padding:40px 40px 32px;
+  }
+  .hero h1{
+    font-size:clamp(44px,5vw,76px);
+    line-height:.96;
+    letter-spacing:-.055em;
+    margin:0 0 22px;
+    max-width:760px;
+  }
+  .hero p{font-size:20px;line-height:1.55;color:#4e5562;max-width:700px;margin:0 0 26px}
+  .cta-row{display:flex;gap:16px;flex-wrap:wrap}
+  .btn{
+    border:1px solid var(--line);
+    background:white;
+    padding:13px 22px;
+    border-radius:11px;
+    font-weight:780;
+    transition:.18s ease;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(18,22,30,.08)}
+  .btn.primary{background:linear-gradient(135deg,var(--yellow-2),var(--yellow));border-color:#f2c54d}
+  .btn.dark{border-color:#17191f}
+  .eco{
+    position:relative;
+    min-height:430px;
+    display:grid;
+    grid-template-columns:1fr 150px 1fr;
+    grid-template-rows:1fr 1fr;
+    gap:34px 26px;
+    align-items:center;
+  }
+  .eco::before,.eco::after{
+    content:"";
+    position:absolute;
+    width:310px;height:310px;
+    border:2px dotted rgba(246,189,34,.55);
+    border-radius:50%;
+    left:50%;top:50%;
+    transform:translate(-50%,-50%);
+  }
+  .eco::after{width:180px;height:180px}
+  .eco-center{
+    position:absolute;
+    left:50%;top:50%;
+    transform:translate(-50%,-50%);
+    width:128px;height:128px;
+    border:2px solid #f4cc63;
+    background:#fff;
+    border-radius:50%;
+    display:grid;place-items:center;
+    font-size:42px;font-weight:850;
+    z-index:4;
+  }
+  .eco-center span::after{content:"";display:block;width:48px;height:5px;background:var(--yellow);border-radius:5px;margin:8px auto 0}
+  .role-card{
+    position:relative;
+    z-index:5;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:13px;
+    min-height:160px;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    box-shadow:0 6px 18px rgba(20,30,50,.04);
+  }
+  .role-card:nth-child(2),.role-card:nth-child(4){grid-column:3}
+  .role-card:nth-child(3),.role-card:nth-child(4){grid-row:2}
+  .role-card .thumb{
+    width:100px;height:100px;border-radius:50%;
+    display:grid;place-items:center;font-size:44px;
+    background:linear-gradient(135deg,#edf1f5,#d6e3e8);
+    margin-bottom:7px;
+  }
+  .role-card b{font-size:17px}
+  .role-card::after{
+    content:"";
+    position:absolute;
+    top:50%;
+    width:96px;height:2px;
+    background:var(--yellow);
+  }
+  .role-card.left::after{right:-96px}
+  .role-card.right::after{left:-96px}
+  .role-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:0 40px 28px}
+  .info-card{
+    border:1px solid var(--line);border-radius:18px;padding:24px;
+    display:grid;grid-template-columns:72px 1fr;gap:18px;align-items:start;
+  }
+  .icon-orb{
+    width:68px;height:68px;border-radius:50%;background:#fff6de;display:grid;place-items:center;font-size:30px
+  }
+  .info-card h3{margin:2px 0 8px;font-size:25px}
+  .info-card p{margin:0;color:#4f5663;line-height:1.45}
+  .bottom-banner{
+    margin:10px 40px 10px;
+    padding:22px 28px;
+    background:linear-gradient(90deg,#fff8e8,#fffdf7);
+    border:1px solid #ffedbd;
+    border-radius:16px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px
+  }
+  .bottom-banner strong{font-size:25px;letter-spacing:-.02em}
+  .intro{display:flex;justify-content:space-between;gap:20px;align-items:flex-end;margin:0 0 24px}
+  .intro h2{font-size:32px;margin:0 0 4px;letter-spacing:-.035em}
+  .intro p{margin:0;color:var(--muted)}
+  .dashboard-grid{
+    display:grid;
+    grid-template-columns:repeat(12,1fr);
+    gap:16px;
+  }
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:18px;
+    box-shadow:0 4px 16px rgba(30,36,50,.035);
+    min-width:0;
+  }
+  .span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-5{grid-column:span 5}.span-6{grid-column:span 6}.span-7{grid-column:span 7}.span-8{grid-column:span 8}.span-12{grid-column:1/-1}
+  .card-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:14px}
+  .card-title{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}
+  .mini-icon{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#fff7df}
+  .link-btn{border:0;background:transparent;color:#e6a900;font-weight:780;padding:6px}
+  .list{display:grid;gap:0}
+  .row{
+    display:grid;
+    grid-template-columns:auto 1fr auto;
+    gap:11px;
+    align-items:center;
+    padding:10px 0;
+    border-top:1px solid var(--line);
+  }
+  .row:first-child{border-top:0}
+  .row-icon,.avatar,.mini-thumb{
+    width:40px;height:40px;border-radius:12px;background:#f1f3f5;display:grid;place-items:center;overflow:hidden;font-weight:800
+  }
+  .avatar{border-radius:50%;background:linear-gradient(145deg,#d6e9ef,#f2d5c9)}
+  .mini-thumb{width:66px;height:46px;background:linear-gradient(135deg,#7fa38f,#d3deb6);font-size:24px}
+  .row strong{display:block;font-size:15px}
+  .sub{color:var(--muted);font-size:13px;line-height:1.35;margin-top:3px}
+  .time{font-size:12px;color:#7b8190;white-space:nowrap}
+  .tabs{display:flex;gap:10px;border-bottom:1px solid var(--line);margin:-3px 0 10px}
+  .tabs button{border:0;background:transparent;padding:10px 5px;font-weight:730;color:#626875;position:relative}
+  .tabs button.active{color:#111}
+  .tabs button.active::after{content:"";position:absolute;height:3px;left:0;right:0;bottom:-1px;background:var(--yellow);border-radius:2px}
+  .pill{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:760;white-space:nowrap}
+  .pill.green{background:#eaf6ed;color:#3d8d50}.pill.blue{background:#edf3ff;color:#4775d6}.pill.orange{background:#fff2df;color:#d77f16}.pill.gray{background:#f1f2f4;color:#626774}.pill.red{background:#fff0f0;color:#bd4b52}
+  .course-row{display:grid;grid-template-columns:66px 1fr 100px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+  .course-row:first-of-type{border-top:0}
+  .progress{height:7px;background:#eef0f3;border-radius:99px;overflow:hidden;margin-top:7px}
+  .progress span{display:block;height:100%;background:var(--yellow);border-radius:99px}
+  .tiny-btn{border:1px solid #dadde3;background:white;border-radius:8px;padding:8px 11px;font-weight:730}
+  .circle-wrap{display:flex;gap:28px;align-items:center;justify-content:center;padding:8px 0}
+  .ring{
+    --p:70;
+    width:112px;height:112px;border-radius:50%;
+    display:grid;place-items:center;
+    background:conic-gradient(var(--yellow) calc(var(--p)*1%),#e9ecf0 0);
+    position:relative;
+  }
+  .ring.blue{background:conic-gradient(var(--blue) calc(var(--p)*1%),#e9ecf0 0)}
+  .ring.green{background:conic-gradient(var(--green) calc(var(--p)*1%),#e9ecf0 0)}
+  .ring::before{content:"";position:absolute;inset:12px;background:white;border-radius:50%}
+  .ring-content{position:relative;text-align:center;font-weight:850;font-size:23px}
+  .ring-content small{display:block;font-size:11px;color:var(--muted);font-weight:650}
+  .date-box{width:46px;height:49px;border-radius:9px;border:1px solid var(--line);display:grid;place-items:center;font-size:11px;line-height:1.05;font-weight:750}
+  .date-box b{font-size:17px}
+  .chart{
+    height:160px;
+    position:relative;
+    margin-top:10px;
+    background:
+      linear-gradient(#f1f2f4 1px,transparent 1px) 0 0/100% 32px;
+    overflow:hidden;
+    border-radius:10px;
+  }
+  .chart svg{width:100%;height:100%}
+  .metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .metric{border:1px solid var(--line);border-radius:12px;padding:11px}
+  .metric small{display:block;color:var(--muted)}
+  .metric b{font-size:22px}
+  .metric em{color:var(--green);font-style:normal;font-size:12px}
+  .bar-item{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin:13px 0}
+  .bar-item .progress{grid-column:1/-1;margin:0;height:6px}
+  .quick-grid{display:grid;gap:8px}
+  .quick{
+    border:1px solid var(--line);
+    border-radius:11px;
+    background:#fff;
+    padding:12px;
+    display:flex;align-items:center;justify-content:space-between;
+    font-weight:720;
+  }
+  .quick:hover{border-color:#f2c24b;background:#fffdf5}
+  .stat-legend{display:grid;gap:10px;margin-top:12px}
+  .legend-row{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:8px}
+  .footer-cta{
+    grid-column:1/-1;
+    border:1px solid #ffedbd;
+    background:linear-gradient(90deg,#fff9ec,#fffdf7);
+    border-radius:16px;
+    padding:16px 20px;
+    display:flex;align-items:center;justify-content:space-between;gap:20px
+  }
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(7,11,18,.46);display:none;align-items:center;justify-content:center;z-index:90;padding:20px
+  }
+  .modal-backdrop.open{display:flex}
+  .modal{
+    width:min(620px,96vw);background:white;border-radius:20px;box-shadow:0 28px 80px rgba(0,0,0,.25);padding:24px
+  }
+  .modal h3{margin:0;font-size:26px}
+  .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+  .close{border:0;background:#f0f2f5;border-radius:50%;width:36px;height:36px;font-size:20px}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:grid;gap:6px}
+  .field.full{grid-column:1/-1}
+  .field label{font-weight:720;font-size:13px}
+  .field input,.field select,.field textarea{border:1px solid #d9dde5;border-radius:10px;padding:11px;background:#fff}
+  .field textarea{min-height:100px;resize:vertical}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+  .toast{
+    position:fixed;right:24px;bottom:24px;background:#16191f;color:white;
+    padding:13px 18px;border-radius:12px;box-shadow:var(--shadow);z-index:120;
+    opacity:0;transform:translateY(12px);pointer-events:none;transition:.22s
+  }
+  .toast.show{opacity:1;transform:none}
+  .empty{padding:30px;text-align:center;color:var(--muted)}
+  @media (max-width:1100px){
+    nav{display:none}
+    .hero{grid-template-columns:1fr}
+    .eco{min-height:380px}
+    .role-strip{grid-template-columns:1fr}
+    .span-3,.span-4,.span-5,.span-6,.span-7,.span-8{grid-column:span 6}
+  }
+  @media (max-width:720px){
+    .page-title{font-size:38px}
+    .shell{padding:0 8px}
+    header{padding:14px 15px;gap:10px}
+    .brand{font-size:22px}
+    .account-btn{display:none}
+    main{padding:18px 14px}
+    .hero{padding:24px 8px}
+    .hero h1{font-size:46px}
+    .hero p{font-size:17px}
+    .eco{transform:scale(.88);margin:-20px -30px}
+    .role-strip{padding:0 8px 18px}
+    .bottom-banner{margin:8px;padding:18px;align-items:flex-start;flex-direction:column}
+    .span-3,.span-4,.span-5,.span-6,.span-7,.span-8{grid-column:1/-1}
+    .metric-grid{grid-template-columns:1fr 1fr}
+    .footer-cta{align-items:flex-start;flex-direction:column}
+  }
+</style>
+</head>
+<body>
+  <div class="page-title">Co-learning</div>
+  <div class="shell">
+    <div class="app">
+      <header>
+        <div class="brand"><span class="brand-dot">C</span>o-learning</div>
+        <nav id="mainNav">
+          <button class="active" data-nav="Home">Home</button>
+          <button data-nav="Projects">Projects</button>
+          <button data-nav="Partners">Partners</button>
+          <button data-nav="Opportunities">Opportunities</button>
+          <button data-nav="About">About</button>
+          <button data-nav="Contact">Contact</button>
+        </nav>
+        <div class="header-actions">
+          <button class="account-btn" data-action="account">◯ Account</button>
+          <div class="role-wrap">
+            <button class="role-btn" id="roleBtn">guest</button>
+            <div class="role-menu" id="roleMenu">
+              <button data-role="guest">Guest / Home</button>
+              <button data-role="student">Student</button>
+              <button data-role="industry">Industry</button>
+              <button data-role="university">University</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <!-- GUEST -->
+        <section class="view active" id="view-guest">
+          <div class="hero">
+            <div>
+              <h1>Co-learning for<br>real-world collaboration</h1>
+              <p>Co-learning connects students, universities, industry and CoLabs through real-world projects, partnerships and shared learning opportunities.</p>
+              <div class="cta-row">
+                <button class="btn primary" data-action="learn-more">Learn more →</button>
+                <button class="btn" data-role="student">Browse projects</button>
+                <button class="btn dark" data-action="signup">Sign up →</button>
+              </div>
+            </div>
+            <div class="eco">
+              <div class="role-card left"><div class="thumb">🎓</div><b>Students</b></div>
+              <div class="role-card right"><div class="thumb">💼</div><b>Industry</b></div>
+              <div class="role-card left"><div class="thumb">🏛️</div><b>Universities</b></div>
+              <div class="role-card right"><div class="thumb">🤝</div><b>CoLabs</b></div>
+              <div class="eco-center"><span>CO</span></div>
+            </div>
+          </div>
+          <div class="role-strip">
+            <article class="info-card"><div class="icon-orb">◯</div><div><h3>Student</h3><p>Find real projects that build your skills and experience. Collaborate with industry and universities to make an impact.</p></div></article>
+            <article class="info-card"><div class="icon-orb">▥</div><div><h3>Industry</h3><p>Access emerging talent and fresh perspectives. Co-create solutions and drive innovation through real-world collaboration.</p></div></article>
+            <article class="info-card"><div class="icon-orb">🎓</div><div><h3>University</h3><p>Strengthen partnerships and deliver applied education. Enhance learning outcomes through real-world engagement.</p></div></article>
+          </div>
+          <div class="bottom-banner">
+            <strong>Real projects. Shared learning. Lasting impact.</strong>
+            <span>Be part of a growing ecosystem driving meaningful change.</span>
+            <button class="btn primary" data-action="community">Join our community →</button>
+          </div>
+        </section>
+
+        <!-- STUDENT -->
+        <section class="view" id="view-student">
+          <div class="intro">
+            <div><h2>Welcome back, Aisha 👋</h2><p>Discover learning opportunities, build skills, and collaborate on real-world projects.</p></div>
+            <button class="btn primary" data-action="find-project">Find a project</button>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📣</span>Messages & news</div><button class="link-btn" data-action="view-all">View all →</button></div>
+              <div class="list">
+                <div class="row"><div class="row-icon">💼</div><div><strong>New project match for you</strong><div class="sub">Green Campus Challenge is looking for students like you.</div></div><span class="time">2h ago</span></div>
+                <div class="row"><div class="row-icon">📅</div><div><strong>Webinar: Industry Insights</strong><div class="sub">Join our live session with EcoBuild on May 28.</div></div><span class="time">1d ago</span></div>
+                <div class="row"><div class="row-icon">✓</div><div><strong>Application update</strong><div class="sub">Your application for Smart City Sensors is under review.</div></div><span class="time">2d ago</span></div>
+                <div class="row"><div class="row-icon">◯</div><div><strong>Partner spotlight</strong><div class="sub">Learn how CoLabs is driving real impact with universities.</div></div><span class="time">3d ago</span></div>
+              </div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📖</span>Training courses</div><button class="link-btn" data-action="browse-courses">Browse all →</button></div>
+              <div id="studentCourses">
+                <div class="course-row"><div class="mini-thumb">🗣️</div><div><strong>Communication Skills</strong><div class="sub">Beginner · 2h 30m</div><div class="progress"><span style="width:60%"></span></div></div><button class="tiny-btn course-btn" data-progress="60">Continue</button></div>
+                <div class="course-row"><div class="mini-thumb">🧩</div><div><strong>Project Readiness</strong><div class="sub">Intermediate · 3h 15m</div><div class="progress"><span style="width:40%"></span></div></div><button class="tiny-btn course-btn" data-progress="40">Continue</button></div>
+                <div class="course-row"><div class="mini-thumb">🤝</div><div><strong>Teamwork & Collaboration</strong><div class="sub">Beginner · 2h 10m</div><div class="progress"><span style="width:20%"></span></div></div><button class="tiny-btn course-btn" data-progress="20">Start</button></div>
+                <div class="course-row"><div class="mini-thumb">🏙️</div><div><strong>Industry Briefing</strong><div class="sub">Beginner · 1h 45m</div><div class="progress"><span style="width:0%"></span></div></div><button class="tiny-btn course-btn" data-progress="0">Start</button></div>
+              </div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">💼</span>Projects</div><button class="link-btn" data-action="view-projects">View all projects →</button></div>
+              <div class="tabs" data-tab-group="student-projects">
+                <button class="active" data-tab="recommended">Recommended</button>
+                <button data-tab="applied">Applied</button>
+                <button data-tab="my-projects">My projects</button>
+              </div>
+              <div class="tab-content" data-tab-content="recommended">
+                <div class="row project-row"><div class="mini-thumb">🌿</div><div><strong>Green Campus Challenge</strong><div class="sub">CoLabs · Environment</div></div><button class="tiny-btn save-btn">☆</button></div>
+                <div class="row project-row"><div class="mini-thumb">🏙️</div><div><strong>Smart City Sensors</strong><div class="sub">TechNova · Smart Cities</div></div><button class="tiny-btn save-btn">☆</button></div>
+                <div class="row project-row"><div class="mini-thumb">🤝</div><div><strong>Community Learning Hub</strong><div class="sub">LearnTogether · Education</div></div><button class="tiny-btn save-btn">☆</button></div>
+              </div>
+              <div class="tab-content" data-tab-content="applied" hidden>
+                <div class="row"><div class="mini-thumb">🏙️</div><div><strong>Smart City Sensors</strong><div class="sub">Application submitted 2 days ago</div></div><span class="pill blue">Under review</span></div>
+                <div class="row"><div class="mini-thumb">📦</div><div><strong>Sustainable Packaging</strong><div class="sub">Interview completed</div></div><span class="pill green">Shortlisted</span></div>
+              </div>
+              <div class="tab-content" data-tab-content="my-projects" hidden>
+                <div class="row"><div class="mini-thumb">🤝</div><div><strong>Community Learning Hub</strong><div class="sub">Next milestone: Team presentation</div></div><span class="pill green">Active</span></div>
+              </div>
+            </article>
+
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">⌁</span>My progress</div><button class="link-btn">View details →</button></div>
+              <div class="circle-wrap">
+                <div class="ring" style="--p:70"><div class="ring-content">70%<small>Course</small></div></div>
+                <div class="ring blue" style="--p:45"><div class="ring-content">45%<small>Project</small></div></div>
+              </div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📅</span>Upcoming deadlines</div><button class="link-btn">View calendar →</button></div>
+              <div class="row"><div class="date-box">MAY<b>28</b></div><div><strong>Reflection report</strong><div class="sub">Smart City Sensors</div></div><span class="pill orange">In 3 days</span></div>
+              <div class="row"><div class="date-box">JUN<b>05</b></div><div><strong>Team presentation</strong><div class="sub">Community Learning Hub</div></div><span class="pill orange">In 11 days</span></div>
+              <div class="row"><div class="date-box">JUN<b>12</b></div><div><strong>Project milestone</strong><div class="sub">Green Campus Challenge</div></div><span class="pill orange">In 18 days</span></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">🔖</span>Saved projects</div><button class="link-btn">View all →</button></div>
+              <div id="savedList">
+                <div class="row"><div class="mini-thumb">📦</div><div><strong>Sustainable Packaging Solution</strong><div class="sub">EcoPack · Environment</div></div><span>🔖</span></div>
+                <div class="row"><div class="mini-thumb">🤖</div><div><strong>AI for Social Good</strong><div class="sub">DataImpact · Technology</div></div><span>🔖</span></div>
+              </div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">◯</span>Application status</div><button class="link-btn">View all →</button></div>
+              <div class="circle-wrap"><div class="ring blue" style="--p:72"><div class="ring-content">4<small>Applications</small></div></div></div>
+              <div class="stat-legend">
+                <div class="legend-row"><span><i class="dot" style="background:var(--blue)"></i>Under review</span><b>2</b></div>
+                <div class="legend-row"><span><i class="dot" style="background:var(--green)"></i>Shortlisted</span><b>1</b></div>
+                <div class="legend-row"><span><i class="dot" style="background:#c8cbd2"></i>Not selected</span><b>1</b></div>
+              </div>
+            </article>
+            <div class="footer-cta"><div><strong>Join the community</strong><div class="sub">Connect with students, mentors, and partners. Share ideas and grow together.</div></div><button class="btn primary" data-action="community">Go to community →</button></div>
+          </div>
+        </section>
+
+        <!-- INDUSTRY -->
+        <section class="view" id="view-industry">
+          <div class="intro">
+            <div><h2>Welcome back, EcoBuild team 👋</h2><p>Manage your projects, connect with talent, and build impact through collaboration.</p></div>
+            <button class="btn primary" data-action="post-project">+ Post a new project</button>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📣</span>Messages & updates</div><button class="link-btn">View all →</button></div>
+              <div class="row"><div class="row-icon">✉️</div><div><strong>12 new student applications</strong><div class="sub">Smart Energy Pilot · Posted 2 days ago</div></div><span class="pill orange">12</span></div>
+              <div class="row"><div class="row-icon">🤝</div><div><strong>Partner message from TechNova</strong><div class="sub">Interested in co-hosting an IoT webinar.</div></div><span class="time">2h ago</span></div>
+              <div class="row"><div class="row-icon">📅</div><div><strong>Milestone review reminder</strong><div class="sub">Urban Sensor Network · M2 due in 3 days</div></div><span class="time">5h ago</span></div>
+              <div class="row"><div class="row-icon">◷</div><div><strong>Interview scheduled</strong><div class="sub">You have 2 interviews tomorrow.</div></div><span class="time">1d ago</span></div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">💼</span>Project postings</div><button class="link-btn">Manage posts →</button></div>
+              <div class="tabs" data-tab-group="industry-posts">
+                <button class="active" data-tab="all">All (6)</button><button data-tab="open">Open (3)</button><button data-tab="draft">Draft (1)</button><button data-tab="closed">Closed</button>
+              </div>
+              <div id="postingsList">
+                <div class="row posting" data-status="open"><div class="mini-thumb">⚡</div><div><strong>Smart Energy Pilot</strong><div class="sub">Posted 2 days ago</div></div><span><span class="pill green">Open</span> &nbsp;18</span></div>
+                <div class="row posting" data-status="open"><div class="mini-thumb">🌿</div><div><strong>Green Campus Challenge</strong><div class="sub">Posted 1 week ago</div></div><span><span class="pill green">Open</span> &nbsp;24</span></div>
+                <div class="row posting" data-status="draft"><div class="mini-thumb">📦</div><div><strong>Circular Packaging Lab</strong><div class="sub">Draft</div></div><span class="pill gray">Draft</span></div>
+                <div class="row posting" data-status="open"><div class="mini-thumb">🏙️</div><div><strong>Urban Sensor Network</strong><div class="sub">Closing soon</div></div><span class="pill orange">7 applicants</span></div>
+              </div>
+              <button class="tiny-btn" style="width:100%;margin-top:10px" data-action="post-project">Post new project</button>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">◯</span>Candidate screening</div><button class="link-btn">View all applicants →</button></div>
+              <div class="tabs" data-tab-group="candidate-stage">
+                <button class="active" data-tab="new">New (18)</button><button data-tab="shortlisted">Shortlisted</button><button data-tab="interviewing">Interviewing</button><button data-tab="selected">Selected</button>
+              </div>
+              <div id="candidateList">
+                <div class="row candidate" data-stage="new"><div class="avatar">AK</div><div><strong>Aisha Khan</strong><div class="sub">State Tech University · IoT · Data Analysis</div></div><button class="tiny-btn shortlist">Shortlist</button></div>
+                <div class="row candidate" data-stage="new"><div class="avatar">RM</div><div><strong>Rohan Mehta</strong><div class="sub">Greenfield University · Embedded Systems</div></div><button class="tiny-btn shortlist">Shortlist</button></div>
+                <div class="row candidate" data-stage="shortlisted"><div class="avatar">ML</div><div><strong>Maya Li</strong><div class="sub">City Institute of Tech · UI/UX · Figma</div></div><span class="pill green">Shortlisted</span></div>
+                <div class="row candidate" data-stage="interviewing"><div class="avatar">DP</div><div><strong>Daniel Park</strong><div class="sub">State Tech University · Python · ML</div></div><span class="pill blue">Interviewing</span></div>
+              </div>
+            </article>
+
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">⌁</span>Project progress review</div><button class="link-btn">View all →</button></div>
+              <div class="row"><div class="mini-thumb">⚡</div><div><strong>Smart Energy Pilot</strong><div class="progress"><span style="width:75%;background:var(--green)"></span></div></div><button class="tiny-btn review-btn">Review</button></div>
+              <div class="row"><div class="mini-thumb">🌿</div><div><strong>Green Campus</strong><div class="progress"><span style="width:60%;background:var(--green)"></span></div></div><button class="tiny-btn review-btn">Review</button></div>
+              <div class="row"><div class="mini-thumb">🏙️</div><div><strong>Urban Sensor Network</strong><div class="progress"><span style="width:40%;background:var(--yellow)"></span></div></div><button class="tiny-btn review-btn">Review</button></div>
+              <div class="row"><div class="mini-thumb">💧</div><div><strong>Water Quality Monitor</strong><div class="progress"><span style="width:90%;background:var(--green)"></span></div></div><button class="tiny-btn approve-btn">Approve</button></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📅</span>Upcoming milestones</div><button class="link-btn">View calendar →</button></div>
+              <div class="row"><div class="date-box">MAY<b>28</b></div><div><strong>M3: Prototype Test</strong><div class="sub">Smart Energy Pilot</div></div><span class="pill orange">In 3 days</span></div>
+              <div class="row"><div class="date-box">MAY<b>30</b></div><div><strong>M2: Data Analysis Report</strong><div class="sub">Green Campus Challenge</div></div><span class="pill orange">In 5 days</span></div>
+              <div class="row"><div class="date-box">JUN<b>03</b></div><div><strong>M2: Sensor Integration</strong><div class="sub">Urban Sensor Network</div></div><span class="pill orange">In 9 days</span></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">★</span>Talent matches</div><button class="link-btn">View all →</button></div>
+              <div class="row"><div class="avatar">SA</div><div><strong>Sara Ahmed</strong><div class="sub">Data Science</div></div><span class="pill green">95% match</span></div>
+              <div class="row"><div class="avatar">AP</div><div><strong>Arjun Patel</strong><div class="sub">IoT</div></div><span class="pill green">92% match</span></div>
+              <div class="row"><div class="avatar">NC</div><div><strong>Nina Chen</strong><div class="sub">UI/UX</div></div><span class="pill green">88% match</span></div>
+              <div class="row"><div class="avatar">EG</div><div><strong>Ethan Gomez</strong><div class="sub">Embedded Systems</div></div><span class="pill green">85% match</span></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">◔</span>Performance snapshot</div><select id="industryPeriod"><option>This month</option><option>Last month</option></select></div>
+              <div class="circle-wrap"><div class="ring green" style="--p:64"><div class="ring-content" id="industryTotal">64<small>Total applications</small></div></div></div>
+              <div class="stat-legend">
+                <div class="legend-row"><span><i class="dot" style="background:var(--green)"></i>New</span><b>18</b></div>
+                <div class="legend-row"><span><i class="dot" style="background:var(--blue)"></i>Shortlisted</span><b>9</b></div>
+                <div class="legend-row"><span><i class="dot" style="background:var(--orange)"></i>Interviewing</span><b>6</b></div>
+                <div class="legend-row"><span><i class="dot" style="background:var(--purple)"></i>Selected</span><b>3</b></div>
+              </div>
+            </article>
+            <div class="footer-cta"><div><strong>Build better projects with the right student talent.</strong><div class="sub">Post opportunities, review progress, and collaborate with top student teams.</div></div><button class="btn primary" data-action="post-project">Go to project hub →</button></div>
+          </div>
+        </section>
+
+        <!-- UNIVERSITY -->
+        <section class="view" id="view-university">
+          <div class="intro">
+            <div><h2>Welcome back, Monash team 👋</h2><p>Manage courses, collaborate with industry, and support student learning.</p></div>
+            <button class="btn primary" data-action="create-course">+ Create course</button>
+          </div>
+          <div class="dashboard-grid">
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📣</span>Messages & updates</div><button class="link-btn">View all →</button></div>
+              <div class="row"><div class="row-icon">💼</div><div><strong>Industry partner spotlight: Deloitte Australia</strong><div class="sub">Explore new project opportunities for your students.</div></div><span class="time">2h ago</span></div>
+              <div class="row"><div class="row-icon">📅</div><div><strong>Webinar: AI in Higher Education</strong><div class="sub">Join our live session on May 30 at 12:00 PM AEST.</div></div><span class="time">1d ago</span></div>
+              <div class="row"><div class="row-icon">✓</div><div><strong>Project approval update</strong><div class="sub">Smart Cities Studio is awaiting faculty approval.</div></div><span class="time">2d ago</span></div>
+              <div class="row"><div class="row-icon">◯</div><div><strong>New case study available</strong><div class="sub">Rural Education Toolkit is now in the resource library.</div></div><span class="time">3d ago</span></div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📖</span>Current courses</div><button class="link-btn">View all courses →</button></div>
+              <div class="row"><div class="mini-thumb">🌱</div><div><strong>Sustainability Fundamentals</strong><div class="sub">Beginner · 4 weeks · 1,256 students</div></div><span class="pill green">Beginner</span></div>
+              <div class="row"><div class="mini-thumb">🏙️</div><div><strong>Smart Cities & IoT</strong><div class="sub">Intermediate · 5 weeks · 892 students</div></div><span class="pill blue">Intermediate</span></div>
+              <div class="row"><div class="mini-thumb">♻️</div><div><strong>Circular Economy Principles</strong><div class="sub">Beginner · 3 weeks · 734 students</div></div><span class="pill orange">Beginner</span></div>
+              <button class="tiny-btn" style="width:100%;margin-top:10px" data-action="browse-courses">Browse all courses →</button>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">💼</span>Projects & partnerships</div><button class="link-btn">View all projects →</button></div>
+              <div class="tabs" data-tab-group="uni-projects">
+                <button class="active" data-tab="active">Active</button><button data-tab="progress">In progress</button><button data-tab="new">New opportunities</button>
+              </div>
+              <div class="row uni-project" data-stage="active"><div class="mini-thumb">🌿</div><div><strong>Green Campus Challenge</strong><div class="sub">CoLabs · 42 students · 68 student applications</div></div><span class="pill green">Active</span></div>
+              <div class="row uni-project" data-stage="progress"><div class="mini-thumb">🏙️</div><div><strong>Smart City Sensors</strong><div class="sub">TechNova · 35 students · 55 student applications</div></div><span class="pill blue">In progress</span></div>
+              <div class="row uni-project" data-stage="new"><div class="mini-thumb">🤖</div><div><strong>AI for Social Good</strong><div class="sub">DataImpact · 30 students · 41 student applications</div></div><span class="pill orange">Planning</span></div>
+            </article>
+
+            <article class="card span-4">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📅</span>Live & in-person delivery</div><button class="link-btn">View calendar →</button></div>
+              <div class="metric-grid">
+                <div class="metric"><small>Live webinars</small><b>3</b><em>Next: May 30</em></div>
+                <div class="metric"><small>Workshops</small><b>5</b><em>Next: May 31</em></div>
+                <div class="metric"><small>On-campus</small><b>2</b><em>Next: Jun 2</em></div>
+                <div class="metric"><small>Hybrid</small><b>4</b><em>Next: Jun 4</em></div>
+              </div>
+            </article>
+
+            <article class="card span-5">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📈</span>Learning analytics</div><div><select id="analyticsPeriod"><option value="month">This month</option><option value="quarter">This quarter</option></select> <button class="tiny-btn" data-action="export-report">Export report</button></div></div>
+              <div class="metric-grid">
+                <div class="metric"><small>Total students</small><b id="mStudents">3,482</b><em>▲ 12.4%</em></div>
+                <div class="metric"><small>Courses engaged</small><b id="mCourses">12</b><em>▲ 9.1%</em></div>
+                <div class="metric"><small>Avg. attendance</small><b id="mAttendance">78%</b><em>▲ 6.3%</em></div>
+                <div class="metric"><small>Active partners</small><b id="mPartners">27</b><em>▲ 8.0%</em></div>
+              </div>
+              <div class="chart">
+                <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-label="Learning analytics chart">
+                  <polyline fill="none" stroke="#5a88ec" stroke-width="4" points="0,125 70,110 140,95 210,81 280,66 350,53 420,40 500,30 600,22"/>
+                  <polyline fill="none" stroke="#52a667" stroke-width="4" points="0,138 70,125 140,116 210,104 280,94 350,84 420,73 500,62 600,48"/>
+                  <polyline fill="none" stroke="#f6bd22" stroke-width="4" points="0,148 70,142 140,135 210,126 280,118 350,109 420,98 500,88 600,73"/>
+                </svg>
+              </div>
+            </article>
+
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">◯</span>Engagement overview</div></div>
+              <div class="bar-item"><strong>Student enrolments</strong><b>3,482</b><div class="progress"><span style="width:88%"></span></div></div>
+              <div class="bar-item"><strong>Course engagement</strong><b>68%</b><div class="progress"><span style="width:68%"></span></div></div>
+              <div class="bar-item"><strong>Live session attendance</strong><b>78%</b><div class="progress"><span style="width:78%"></span></div></div>
+              <div class="bar-item"><strong>Partner participation</strong><b>27</b><div class="progress"><span style="width:61%"></span></div></div>
+            </article>
+
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📅</span>Upcoming deadlines</div><button class="link-btn">View calendar →</button></div>
+              <div class="row"><div class="date-box">MAY<b>28</b></div><div><strong>Reflection report</strong><div class="sub">Smart City Sensors</div></div><span class="pill orange">3 days</span></div>
+              <div class="row"><div class="date-box">JUN<b>05</b></div><div><strong>Team presentation</strong><div class="sub">Community Learning Hub</div></div><span class="pill orange">11 days</span></div>
+              <div class="row"><div class="date-box">JUN<b>12</b></div><div><strong>Project milestone</strong><div class="sub">Green Campus Challenge</div></div><span class="pill orange">18 days</span></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">👥</span>Faculty activity</div><button class="link-btn">View all →</button></div>
+              <div class="row"><div class="avatar">LS</div><div><strong>Dr Lucy Smith published a new project</strong><div class="sub">Green Campus Challenge</div></div><span class="time">2h ago</span></div>
+              <div class="row"><div class="avatar">JM</div><div><strong>Prof James Miller added resources</strong><div class="sub">Smart Cities & IoT</div></div><span class="time">5h ago</span></div>
+              <div class="row"><div class="avatar">AK</div><div><strong>Assoc. Prof. Aisha Khan scheduled a webinar</strong><div class="sub">AI in Higher Education</div></div><span class="time">1d ago</span></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">📁</span>Resource library</div><button class="link-btn">Browse all →</button></div>
+              <div class="row"><div class="row-icon">▢</div><div><strong>Case studies</strong></div><b>24</b></div>
+              <div class="row"><div class="row-icon">▣</div><div><strong>Teaching materials</strong></div><b>53</b></div>
+              <div class="row"><div class="row-icon">▤</div><div><strong>Industry reports</strong></div><b>18</b></div>
+              <div class="row"><div class="row-icon">◇</div><div><strong>Toolkits & templates</strong></div><b>31</b></div>
+            </article>
+            <article class="card span-3">
+              <div class="card-head"><div class="card-title"><span class="mini-icon">⚡</span>Quick actions</div></div>
+              <div class="quick-grid">
+                <button class="quick" data-action="create-project">Create new project <span>→</span></button>
+                <button class="quick" data-action="schedule-session">Schedule live session <span>→</span></button>
+                <button class="quick" data-action="invite-partner">Invite industry partner <span>→</span></button>
+                <button class="quick" data-action="support">Request support <span>→</span></button>
+              </div>
+            </article>
+            <div class="footer-cta"><div><strong>Join the Co-learning community</strong><div class="sub">Connect with universities, industry partners, and students to create real-world impact.</div></div><button class="btn primary" data-action="community">Go to community →</button></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head"><h3 id="modalTitle">Create</h3><button class="close" id="closeModal">×</button></div>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+  <div class="toast" id="toast">Done</div>
+
+<script>
+  const views = [...document.querySelectorAll('.view')];
+  const roleBtn = document.getElementById('roleBtn');
+  const roleMenu = document.getElementById('roleMenu');
+  const toast = document.getElementById('toast');
+  const backdrop = document.getElementById('modalBackdrop');
+  const modalTitle = document.getElementById('modalTitle');
+  const modalBody = document.getElementById('modalBody');
+  let currentRole = 'guest';
+
+  function showToast(message){
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(()=>toast.classList.remove('show'),2200);
+  }
+  function switchRole(role){
+    currentRole = role;
+    views.forEach(v=>v.classList.toggle('active',v.id===`view-${role}`));
+    roleBtn.textContent = role;
+    roleMenu.classList.remove('open');
+    window.scrollTo({top:0,behavior:'smooth'});
+    showToast(`Switched to ${role} view`);
+  }
+  roleBtn.addEventListener('click',()=>roleMenu.classList.toggle('open'));
+  document.addEventListener('click',e=>{
+    if(!e.target.closest('.role-wrap')) roleMenu.classList.remove('open');
+  });
+  document.querySelectorAll('[data-role]').forEach(b=>b.addEventListener('click',()=>switchRole(b.dataset.role)));
+
+  document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    if(b.dataset.nav!=='Home') showToast(`${b.dataset.nav} section selected for prototype presentation`);
+  }));
+
+  function openModal(title,html){
+    modalTitle.textContent=title;
+    modalBody.innerHTML=html;
+    backdrop.classList.add('open');
+  }
+  function closeModal(){backdrop.classList.remove('open')}
+  document.getElementById('closeModal').addEventListener('click',closeModal);
+  backdrop.addEventListener('click',e=>{if(e.target===backdrop)closeModal()});
+
+  const projectForm = `
+    <form id="projectForm">
+      <div class="form-grid">
+        <div class="field full"><label>Project title</label><input required placeholder="e.g. Smart Energy Pilot"></div>
+        <div class="field"><label>Project category</label><select><option>Sustainability</option><option>Smart cities</option><option>Technology</option><option>Education</option></select></div>
+        <div class="field"><label>Duration</label><select><option>4 weeks</option><option>6 weeks</option><option>8 weeks</option></select></div>
+        <div class="field full"><label>Brief description</label><textarea required placeholder="Describe the challenge and expected student contribution"></textarea></div>
+        <div class="field"><label>Required skills</label><input placeholder="IoT, data analysis, communication"></div>
+        <div class="field"><label>Applications close</label><input type="date"></div>
+      </div>
+      <div class="modal-actions"><button type="button" class="btn" id="cancelForm">Cancel</button><button class="btn primary">Publish project</button></div>
+    </form>`;
+
+  function bindProjectForm(){
+    document.getElementById('cancelForm').onclick=closeModal;
+    document.getElementById('projectForm').onsubmit=e=>{
+      e.preventDefault();
+      closeModal();
+      showToast('Project published successfully');
+      const list=document.getElementById('postingsList');
+      if(list){
+        const row=document.createElement('div');
+        row.className='row posting';
+        row.dataset.status='open';
+        row.innerHTML='<div class="mini-thumb">✨</div><div><strong>New innovation project</strong><div class="sub">Published just now</div></div><span class="pill green">Open</span>';
+        list.prepend(row);
+      }
+    };
+  }
+
+  document.querySelectorAll('[data-action]').forEach(el=>el.addEventListener('click',()=>{
+    const action=el.dataset.action;
+    if(action==='post-project'||action==='create-project'){
+      openModal('Post a new project',projectForm); bindProjectForm();
+    }else if(action==='signup'||action==='account'){
+      openModal('Prototype sign in',`
+        <div class="form-grid">
+          <div class="field full"><label>Email</label><input placeholder="name@example.com"></div>
+          <div class="field full"><label>Password</label><input type="password" placeholder="••••••••"></div>
+        </div>
+        <div class="modal-actions"><button class="btn" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Cancel</button><button class="btn primary" onclick="document.getElementById('modalBackdrop').classList.remove('open');document.getElementById('toast').textContent='Signed in for demo';document.getElementById('toast').classList.add('show');setTimeout(()=>document.getElementById('toast').classList.remove('show'),2200)">Sign in</button></div>`);
+    }else if(action==='learn-more'){
+      openModal('How Co-learning works',`<p style="line-height:1.65;color:#515866">Students discover real projects and complete training. Industry partners publish challenges, screen candidates and review milestones. Universities support learning and monitor outcomes. CoLabs coordinates the ecosystem and records impact.</p><div class="modal-actions"><button class="btn primary" onclick="document.getElementById('modalBackdrop').classList.remove('open')">Got it</button></div>`);
+    }else if(action==='create-course'){
+      openModal('Create a course',`
+        <div class="form-grid">
+          <div class="field full"><label>Course title</label><input placeholder="Course name"></div>
+          <div class="field"><label>Level</label><select><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div>
+          <div class="field"><label>Delivery</label><select><option>Online</option><option>On-campus</option><option>Hybrid</option></select></div>
+          <div class="field full"><label>Overview</label><textarea placeholder="Course overview"></textarea></div>
+        </div><div class="modal-actions"><button class="btn primary" onclick="document.getElementById('modalBackdrop').classList.remove('open');document.getElementById('toast').textContent='Course draft created';document.getElementById('toast').classList.add('show');setTimeout(()=>document.getElementById('toast').classList.remove('show'),2200)">Create draft</button></div>`);
+    }else if(action==='schedule-session'){
+      openModal('Schedule live session',`<div class="form-grid"><div class="field full"><label>Session title</label><input placeholder="AI in Higher Education"></div><div class="field"><label>Date</label><input type="date"></div><div class="field"><label>Time</label><input type="time"></div></div><div class="modal-actions"><button class="btn primary" onclick="document.getElementById('modalBackdrop').classList.remove('open');document.getElementById('toast').textContent='Session scheduled';document.getElementById('toast').classList.add('show');setTimeout(()=>document.getElementById('toast').classList.remove('show'),2200)">Schedule</button></div>`);
+    }else{
+      showToast('Interactive prototype action: '+action.replaceAll('-',' '));
+    }
+  }));
+
+  document.querySelectorAll('.tabs').forEach(tabs=>{
+    tabs.querySelectorAll('button').forEach(btn=>btn.addEventListener('click',()=>{
+      tabs.querySelectorAll('button').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const group=tabs.dataset.tabGroup;
+      const tab=btn.dataset.tab;
+      if(group==='student-projects'){
+        document.querySelectorAll('[data-tab-content]').forEach(c=>c.hidden=c.dataset.tabContent!==tab);
+      }
+      if(group==='industry-posts'){
+        document.querySelectorAll('.posting').forEach(row=>row.style.display=(tab==='all'||row.dataset.status===tab)?'grid':'none');
+      }
+      if(group==='candidate-stage'){
+        document.querySelectorAll('.candidate').forEach(row=>row.style.display=row.dataset.stage===tab?'grid':'none');
+      }
+      if(group==='uni-projects'){
+        document.querySelectorAll('.uni-project').forEach(row=>row.style.display=row.dataset.stage===tab?'grid':'none');
+      }
+    }));
+  });
+
+  document.querySelectorAll('.course-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    let p=Number(btn.dataset.progress);
+    p=Math.min(100,p+10);
+    btn.dataset.progress=p;
+    btn.closest('.course-row').querySelector('.progress span').style.width=p+'%';
+    btn.textContent=p>=100?'Completed':'Continue';
+    if(p>=100){btn.disabled=true;btn.style.background='#eaf6ed'}
+    showToast(`Course progress updated to ${p}%`);
+  }));
+
+  document.querySelectorAll('.save-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    const saved=btn.textContent==='★';
+    btn.textContent=saved?'☆':'★';
+    showToast(saved?'Project removed from saved list':'Project saved');
+  }));
+
+  document.querySelectorAll('.shortlist').forEach(btn=>btn.addEventListener('click',()=>{
+    btn.textContent='Shortlisted';
+    btn.disabled=true;
+    btn.className='pill green';
+    btn.closest('.candidate').dataset.stage='shortlisted';
+    showToast('Candidate moved to shortlist');
+  }));
+
+  document.querySelectorAll('.review-btn').forEach(btn=>btn.addEventListener('click',()=>{
+    openModal('Milestone review',`<p style="color:#5c6370">Prototype deliverables are ready for review.</p><div class="field"><label>Feedback</label><textarea placeholder="Add feedback for the student team"></textarea></div><div class="modal-actions"><button class="btn">Request revision</button><button class="btn primary" onclick="document.getElementById('modalBackdrop').classList.remove('open');document.getElementById('toast').textContent='Milestone approved';document.getElementById('toast').classList.add('show');setTimeout(()=>document.getElementById('toast').classList.remove('show'),2200)">Approve milestone</button></div>`);
+  }));
+  document.querySelectorAll('.approve-btn').forEach(btn=>btn.addEventListener('click',()=>{btn.textContent='Approved';btn.disabled=true;showToast('Milestone approved')}));
+
+  document.getElementById('industryPeriod').addEventListener('change',e=>{
+    document.getElementById('industryTotal').innerHTML=(e.target.value==='Last month'?'51':'64')+'<small>Total applications</small>';
+  });
+  document.getElementById('analyticsPeriod').addEventListener('change',e=>{
+    const q=e.target.value==='quarter';
+    document.getElementById('mStudents').textContent=q?'8,946':'3,482';
+    document.getElementById('mCourses').textContent=q?'31':'12';
+    document.getElementById('mAttendance').textContent=q?'76%':'78%';
+    document.getElementById('mPartners').textContent=q?'46':'27';
+    showToast(q?'Showing quarterly data':'Showing monthly data');
+  });
+</script>
+</body>
+</html>
